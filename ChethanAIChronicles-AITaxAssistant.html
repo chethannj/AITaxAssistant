@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ChethanAIChronicles — AI Tax Assistant</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,700;0,9..144,900;1,9..144,300;1,9..144,500&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+/* ═══════════════════════════════════
+   TOKENS — Deep Navy + Saffron Gold
+   Signature: "Tax Savings Ring" showing
+   old vs new regime visually + a
+   live deduction meter that fills
+   as you add investments
+═══════════════════════════════════ */
+:root {
+  --navy:    #0c0f1e;
+  --navy2:   #111527;
+  --navy3:   #171c34;
+  --navy4:   #1e2440;
+  --navy5:   #252c4a;
+  --saffron: #ff9933;
+  --saffron2:#ffb347;
+  --saffron3:rgba(255,153,51,0.15);
+  --saffron4:rgba(255,153,51,0.07);
+  --green:   #00d68f;
+  --green2:  rgba(0,214,143,0.1);
+  --red:     #ff4d6d;
+  --red2:    rgba(255,77,109,0.1);
+  --blue:    #4d9fff;
+  --blue2:   rgba(77,159,255,0.1);
+  --gold:    #ffd700;
+  --txt:     #e8eaf8;
+  --txt2:    #8890b8;
+  --txt3:    #454c6e;
+  --border:  rgba(255,255,255,0.06);
+  --border2: rgba(255,255,255,0.11);
+  --mono:    'DM Mono', monospace;
+  --serif:   'Fraunces', serif;
+  --sans:    'DM Sans', sans-serif;
+  --r:       8px;
+  --r2:      14px;
+  --r3:      22px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:14px;scroll-behavior:smooth}
+body{background:var(--navy);color:var(--txt);font-family:var(--sans);line-height:1.65;min-height:100vh}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-thumb{background:var(--navy5);border-radius:2px}
+
+/* ═══ TOPBAR ═══ */
+.topbar{
+  height:54px;display:flex;align-items:center;padding:0 28px;gap:16px;
+  border-bottom:1px solid var(--border);position:sticky;top:0;z-index:200;
+  background:rgba(12,15,30,0.95);backdrop-filter:blur(20px);
+}
+.brand{display:flex;align-items:center;gap:10px}
+.brand-mark{
+  width:32px;height:32px;border-radius:10px;
+  background:linear-gradient(135deg,var(--saffron),#ff6600);
+  display:flex;align-items:center;justify-content:center;font-size:16px;
+}
+.brand-name{font-family:var(--serif);font-size:18px;font-weight:700;letter-spacing:-.02em}
+.brand-name em{font-style:italic;color:var(--saffron);font-weight:300}
+.topbar-badge{
+  font-family:var(--mono);font-size:11px;color:var(--txt3);
+  padding:4px 10px;border-radius:100px;
+  border:1px solid var(--border);background:var(--navy2);
+}
+.api-pill{
+  margin-left:auto;display:flex;align-items:center;gap:6px;
+  font-family:var(--mono);font-size:11px;color:var(--txt3);
+  padding:4px 12px;border-radius:100px;
+  border:1px solid var(--border);background:var(--navy2);
+}
+.api-dot{width:7px;height:7px;border-radius:50%;background:var(--navy5);transition:all .3s}
+.api-dot.on{background:var(--green);box-shadow:0 0 8px var(--green);animation:breathe 2s infinite}
+.api-dot.off{background:var(--red)}
+@keyframes breathe{0%,100%{opacity:1}50%{opacity:.5}}
+
+/* ═══ LAYOUT ═══ */
+.app{display:grid;grid-template-columns:380px 1fr;height:calc(100vh - 54px)}
+
+/* ═══ LEFT PANEL ═══ */
+.left{
+  border-right:1px solid var(--border);
+  overflow-y:auto;padding:22px 22px 40px;
+  background:var(--navy2);
+}
+.left::-webkit-scrollbar{width:3px}
+
+.s-label{
+  font-family:var(--mono);font-size:10px;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--txt3);
+  margin:18px 0 10px;padding-bottom:7px;
+  border-bottom:1px solid var(--border);
+}
+.s-label:first-child{margin-top:0}
+
+.field{margin-bottom:11px}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.field-row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+
+.field label{
+  display:block;font-size:11px;font-weight:600;
+  color:var(--txt2);letter-spacing:.04em;
+  margin-bottom:5px;text-transform:uppercase;
+}
+.field input,.field select{
+  width:100%;background:var(--navy3);
+  border:1px solid var(--border2);border-radius:var(--r);
+  color:var(--txt);font-family:var(--sans);font-size:13px;
+  padding:8px 11px;outline:none;transition:border-color .14s,box-shadow .14s;
+  -webkit-appearance:none;
+}
+.field input:focus,.field select:focus{
+  border-color:var(--saffron);
+  box-shadow:0 0 0 3px rgba(255,153,51,0.1);
+}
+.field input[type="number"]{font-family:var(--mono)}
+.rupee-wrap{position:relative}
+.rupee-wrap .rs{
+  position:absolute;left:10px;top:50%;
+  transform:translateY(-50%);color:var(--saffron);
+  font-family:var(--mono);font-size:13px;pointer-events:none;
+}
+.rupee-wrap input{padding-left:22px}
+
+/* Toggle */
+.toggle-row{display:flex;gap:6px}
+.toggle-btn{
+  flex:1;padding:7px 4px;text-align:center;
+  border:1px solid var(--border2);border-radius:var(--r);
+  background:var(--navy3);color:var(--txt3);
+  font-size:12px;font-weight:500;cursor:pointer;transition:all .13s;
+}
+.toggle-btn:hover{border-color:var(--saffron3);color:var(--txt)}
+.toggle-btn.active{background:var(--saffron);border-color:var(--saffron);color:var(--navy);font-weight:700}
+
+/* Deduction meter */
+.ded-meter{
+  background:var(--navy3);border:1px solid var(--border);
+  border-radius:var(--r);padding:10px 12px;margin-top:6px;
+}
+.dm-label{font-size:11px;color:var(--txt3);margin-bottom:6px;display:flex;justify-content:space-between}
+.dm-track{height:5px;background:var(--navy5);border-radius:3px;overflow:hidden}
+.dm-fill{height:100%;background:linear-gradient(90deg,var(--red),var(--saffron),var(--green));border-radius:3px;transition:width .5s ease}
+.dm-vals{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;color:var(--txt3);margin-top:4px}
+
+/* Analyse button */
+.analyse-btn{
+  width:100%;margin-top:16px;padding:13px;border-radius:100px;
+  background:linear-gradient(135deg,var(--saffron),#ff6600);
+  color:var(--navy);font-family:var(--sans);font-size:14px;font-weight:800;
+  border:none;cursor:pointer;transition:all .15s;letter-spacing:.02em;
+  position:relative;overflow:hidden;
+}
+.analyse-btn::after{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,0.2),transparent);
+  transform:translateX(-100%);transition:transform .5s;
+}
+.analyse-btn:hover::after{transform:translateX(100%)}
+.analyse-btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.analyse-btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+
+/* ═══ RIGHT PANEL ═══ */
+.right{overflow-y:auto;background:var(--navy);padding:24px 28px 60px}
+.right::-webkit-scrollbar{width:4px}
+
+/* LIVE STATS BAR */
+.live-stats{
+  display:grid;grid-template-columns:repeat(5,1fr);gap:10px;
+  margin-bottom:20px;
+}
+.ls-card{
+  background:var(--navy2);border:1px solid var(--border);
+  border-radius:var(--r2);padding:14px 16px;
+  transition:transform .13s,box-shadow .13s;
+}
+.ls-card:hover{transform:translateY(-2px);box-shadow:0 6px 24px rgba(0,0,0,.3)}
+.ls-label{font-size:10px;font-weight:600;color:var(--txt3);letter-spacing:.04em;text-transform:uppercase;margin-bottom:5px}
+.ls-val{font-family:var(--serif);font-size:20px;color:var(--txt);letter-spacing:-.02em;line-height:1.1}
+.ls-sub{font-size:11px;color:var(--txt3);margin-top:3px}
+.ls-green{color:var(--green)}
+.ls-red{color:var(--red)}
+.ls-amber{color:var(--saffron)}
+
+/* REGIME COMPARISON — signature visual */
+.regime-compare{
+  display:grid;grid-template-columns:1fr 1fr;gap:12px;
+  margin-bottom:20px;
+}
+.regime-card{
+  background:var(--navy2);border:1px solid var(--border);
+  border-radius:var(--r2);padding:18px 20px;
+  position:relative;overflow:hidden;transition:border-color .2s;
+}
+.regime-card.winner{border-color:rgba(0,214,143,.3)}
+.regime-card.winner::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,transparent,var(--green),transparent);
+}
+.rc-badge{
+  font-family:var(--mono);font-size:10px;font-weight:700;
+  padding:3px 9px;border-radius:100px;
+  letter-spacing:.06em;text-transform:uppercase;
+  display:inline-block;margin-bottom:10px;
+}
+.rc-winner{background:rgba(0,214,143,.12);color:var(--green);border:1px solid rgba(0,214,143,.25)}
+.rc-other {background:var(--navy3);color:var(--txt3);border:1px solid var(--border)}
+.rc-name{font-family:var(--serif);font-size:18px;font-weight:700;margin-bottom:4px}
+.rc-tax{font-family:var(--serif);font-size:28px;color:var(--txt);letter-spacing:-.02em;margin-bottom:4px}
+.rc-deduct{font-size:12px;color:var(--txt3)}
+.rc-refund{font-size:12px;margin-top:8px;font-weight:600}
+.rc-refund.positive{color:var(--green)}
+.rc-refund.negative{color:var(--red)}
+
+/* Tabs */
+.r-tabs{display:flex;gap:3px;border-bottom:1px solid var(--border);margin-bottom:20px}
+.r-tab{
+  padding:9px 16px;font-size:12px;font-weight:600;
+  color:var(--txt3);background:transparent;border:none;
+  cursor:pointer;transition:all .12s;
+  border-bottom:2px solid transparent;margin-bottom:-1px;
+}
+.r-tab:hover{color:var(--txt)}
+.r-tab.active{color:var(--saffron);border-bottom-color:var(--saffron)}
+.r-pane{display:none}
+.r-pane.active{display:block;animation:fadeUp .2s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+/* Empty + Loading */
+.empty{
+  display:flex;flex-direction:column;align-items:center;
+  justify-content:center;min-height:320px;gap:12px;text-align:center;
+}
+.empty-icon{font-size:32px;margin-bottom:4px}
+.empty-h{font-family:var(--serif);font-size:18px;font-style:italic;color:var(--txt2)}
+.empty-s{font-size:13px;color:var(--txt3);max-width:280px;line-height:1.6}
+.loading{display:none;flex-direction:column;gap:8px;padding:20px 0}
+.loading.show{display:flex}
+.l-step{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--navy2);border:1px solid var(--border);border-radius:var(--r);font-size:13px;color:var(--txt3)}
+.l-dot{width:8px;height:8px;border-radius:50%;background:var(--navy5);flex-shrink:0;transition:all .3s}
+.l-dot.done{background:var(--green)}
+.l-dot.run{background:var(--saffron);animation:breathe 1s infinite}
+
+/* Missed deductions cards */
+.ded-card{
+  background:var(--navy2);border:1px solid var(--border);
+  border-radius:var(--r2);overflow:hidden;margin-bottom:10px;
+  transition:border-color .13s;
+}
+.ded-card:hover{border-color:var(--border2)}
+.ded-head{
+  display:flex;align-items:center;gap:10px;
+  padding:12px 16px;cursor:pointer;transition:background .12s;
+}
+.ded-head:hover{background:var(--navy3)}
+.priority-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+.pd-high{background:var(--red)}
+.pd-medium{background:var(--saffron)}
+.pd-low{background:var(--blue)}
+.ded-section{font-family:var(--mono);font-size:11px;color:var(--saffron);background:var(--saffron4);border:1px solid var(--saffron3);padding:2px 8px;border-radius:5px;flex-shrink:0}
+.ded-name{font-size:13px;font-weight:600;color:var(--txt);flex:1}
+.ded-saving{font-family:var(--serif);font-size:16px;color:var(--green);margin-left:auto;font-weight:700}
+.ded-arrow{color:var(--txt3);font-size:11px;transition:transform .2s;margin-left:6px}
+.ded-card.open .ded-arrow{transform:rotate(180deg)}
+.ded-body{display:none;padding:14px 16px;border-top:1px solid var(--border)}
+.ded-card.open .ded-body{display:block}
+.ded-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:12px}
+.ded-metric{background:var(--navy3);border-radius:var(--r);padding:9px 12px}
+.dm-ml{font-size:10px;color:var(--txt3);margin-bottom:3px}
+.dm-mv{font-family:var(--mono);font-size:13px;color:var(--txt)}
+.ded-action{
+  font-size:13px;color:var(--txt2);line-height:1.65;
+  padding:10px 14px;background:var(--navy3);border-radius:var(--r);
+  border-left:3px solid var(--saffron);margin-bottom:8px;
+}
+.ded-deadline{font-family:var(--mono);font-size:11px;color:var(--txt3);padding:4px 0}
+
+/* Chart card */
+.chart-card{
+  background:var(--navy2);border:1px solid var(--border);
+  border-radius:var(--r2);padding:18px 20px;margin-bottom:14px;
+}
+.chart-title{font-size:13px;font-weight:700;color:var(--txt);margin-bottom:4px}
+.chart-sub{font-size:11px;color:var(--txt3);margin-bottom:14px}
+.chart-canvas{position:relative;height:180px}
+
+/* Action plan */
+.plan-item{
+  display:flex;gap:14px;align-items:flex-start;
+  padding:12px 16px;background:var(--navy2);
+  border:1px solid var(--border);border-radius:var(--r2);
+  margin-bottom:8px;animation:fadeUp .2s ease both;
+}
+.plan-month{
+  font-family:var(--mono);font-size:11px;font-weight:700;
+  color:var(--saffron);white-space:nowrap;
+  background:var(--saffron4);border:1px solid var(--saffron3);
+  padding:3px 9px;border-radius:6px;flex-shrink:0;margin-top:2px;
+}
+.plan-body{}
+.plan-action{font-size:13px;font-weight:600;color:var(--txt);margin-bottom:3px}
+.plan-detail{font-size:12px;color:var(--txt3)}
+.plan-saving{font-family:var(--serif);font-size:15px;color:var(--green);margin-top:4px;font-weight:700}
+
+/* Bullet list */
+.bullet-list{display:flex;flex-direction:column;gap:7px}
+.bl-item{
+  display:flex;gap:10px;align-items:flex-start;
+  padding:10px 14px;background:var(--navy2);
+  border:1px solid var(--border);border-radius:var(--r);
+  font-size:13px;color:var(--txt2);
+}
+.bl-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:4px}
+.bd-green{background:var(--green)}
+.bd-saffron{background:var(--saffron)}
+.bd-red{background:var(--red)}
+.bd-blue{background:var(--blue)}
+
+/* Section heading */
+.pane-heading{
+  font-family:var(--mono);font-size:10px;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--txt3);
+  margin-bottom:12px;padding-bottom:8px;
+  border-bottom:1px solid var(--border);
+}
+
+/* Total savings banner */
+.savings-banner{
+  background:linear-gradient(135deg,rgba(0,214,143,.08),rgba(255,153,51,.08));
+  border:1px solid rgba(0,214,143,.2);border-radius:var(--r2);
+  padding:16px 20px;margin-bottom:18px;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.sb-label{font-size:13px;color:var(--txt2)}
+.sb-amount{font-family:var(--serif);font-size:28px;color:var(--green);font-weight:900;letter-spacing:-.02em}
+
+/* Toast */
+.toast{
+  position:fixed;bottom:20px;left:50%;
+  transform:translateX(-50%) translateY(10px);
+  background:var(--navy3);color:var(--saffron);
+  border:1px solid rgba(255,153,51,.25);
+  font-size:13px;padding:9px 18px;border-radius:100px;
+  opacity:0;transition:all .22s;z-index:999;
+  pointer-events:none;white-space:nowrap;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* Privacy badge */
+.privacy-badge{
+  display:flex;align-items:center;gap:6px;
+  font-size:11px;color:var(--txt3);padding:6px 10px;
+  background:var(--navy3);border-radius:var(--r);
+  border:1px solid var(--border);margin-top:10px;
+}
+
+@media(max-width:900px){
+  .app{grid-template-columns:1fr;height:auto}
+  .left{border-right:none;border-bottom:1px solid var(--border)}
+  .live-stats{grid-template-columns:repeat(3,1fr)}
+  .regime-compare{grid-template-columns:1fr}
+  .ded-row{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark">🇮🇳</div>
+    <div class="brand-name">ChethanAIChronicles-AITaxAssistant</div>
+  </div>
+  <div class="topbar-badge">FY 2024-25 · AY 2025-26</div>
+  <div class="api-pill">
+    <div class="api-dot" id="api-dot"></div>
+    <span id="api-label">Connecting…</span>
+  </div>
+</header>
+
+<div class="app">
+
+  <!-- ════════ LEFT PANEL ════════ -->
+  <aside class="left">
+
+    <div class="s-label">Salary Breakdown (Annual)</div>
+
+    <div class="field">
+      <label>Basic Salary</label>
+      <div class="rupee-wrap">
+        <span class="rs">₹</span>
+        <input type="number" id="f-basic" value="480000" oninput="liveUpdate()">
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label>HRA Received</label>
+        <div class="rupee-wrap"><span class="rs">₹</span>
+          <input type="number" id="f-hra" value="192000" oninput="liveUpdate()">
+        </div>
+      </div>
+      <div class="field">
+        <label>Special Allowance</label>
+        <div class="rupee-wrap"><span class="rs">₹</span>
+          <input type="number" id="f-special" value="180000" oninput="liveUpdate()">
+        </div>
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label>LTA</label>
+        <div class="rupee-wrap"><span class="rs">₹</span>
+          <input type="number" id="f-lta" value="0" oninput="liveUpdate()">
+        </div>
+      </div>
+      <div class="field">
+        <label>Bonus</label>
+        <div class="rupee-wrap"><span class="rs">₹</span>
+          <input type="number" id="f-bonus" value="0" oninput="liveUpdate()">
+        </div>
+      </div>
+    </div>
+    <div class="field">
+      <label>Other Income (FD interest, freelance…)</label>
+      <div class="rupee-wrap"><span class="rs">₹</span>
+        <input type="number" id="f-other-income" value="0" oninput="liveUpdate()">
+      </div>
+    </div>
+
+    <div class="s-label">HRA & Rent</div>
+    <div class="field-row">
+      <div class="field">
+        <label>Rent Paid / Month</label>
+        <div class="rupee-wrap"><span class="rs">₹</span>
+          <input type="number" id="f-rent" value="15000" oninput="liveUpdate()">
+        </div>
+      </div>
+      <div class="field">
+        <label>City</label>
+        <select id="f-city" onchange="liveUpdate()">
+          <option value="Mumbai">Mumbai (Metro)</option>
+          <option value="Delhi">Delhi (Metro)</option>
+          <option value="Bangalore" selected>Bangalore</option>
+          <option value="Hyderabad">Hyderabad</option>
+          <option value="Pune">Pune</option>
+          <option value="Chennai">Chennai</option>
+          <option value="Other">Other City</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="s-label">Section 80C Investments (Limit: ₹1,50,000)</div>
+    <div class="field-row">
+      <div class="field">
+        <label>EPF (auto-deducted)</label>
+        <div class="rupee-wrap"><span class="rs">₹</span>
+          <input type="number" id="f-epf" value="57600" oninput="liveUpdate()">
+        </div>
+      </div>
+      <div class="field">
+        <label>ELSS / Mutual Fund</label>
+        <div class="rupee-wrap"><span class="rs">₹</span>
+          <input type="number" id="f-elss" value="0" oninput="liveUpdate()">
+        </div>
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label>PPF</label>
+        <div class="rupee-wrap"><span class="rs">₹</span>
+          <input type="number" id="f-ppf" value="0" oninput="liveUpdate()">
+        </div>
+      </div>
+      <div class="field">
+        <label>LIC Premium</label>
+        <div class="rupee-wrap"><span class="rs">₹</span>
+          <input type="number" id="f-lic" value="0" oninput="liveUpdate()">
+        </div>
+      </div>
+    </div>
+    <div class="field">
+      <label>Home Loan Principal / Other 80C</label>
+      <div class="rupee-wrap"><span class="rs">₹</span>
+        <input type="number" id="f-other80c" value="0" oninput="liveUpdate()">
+      </div>
+    </div>
+
+    <!-- 80C deduction meter -->
+    <div class="ded-meter">
+      <div class="dm-label">
+        <span>80C Used</span>
+        <span id="dm-pct">0%</span>
+      </div>
+      <div class="dm-track"><div class="dm-fill" id="dm-fill" style="width:0%"></div></div>
+      <div class="dm-vals">
+        <span id="dm-used">₹0</span>
+        <span>Limit: ₹1,50,000</span>
+      </div>
+    </div>
+
+    <div class="s-label">Section 80D — Health Insurance</div>
+    <div class="field-row">
+      <div class="field">
+        <label>Self + Family Premium</label>
+        <div class="rupee-wrap"><span class="rs">₹</span>
+          <input type="number" id="f-health-self" value="0" oninput="liveUpdate()">
+        </div>
+      </div>
+      <div class="field">
+        <label>Parents' Premium</label>
+        <div class="rupee-wrap"><span class="rs">₹</span>
+          <input type="number" id="f-health-parents" value="0" oninput="liveUpdate()">
+        </div>
+      </div>
+    </div>
+    <div class="field">
+      <label>Parents' Age</label>
+      <div class="toggle-row">
+        <button class="toggle-btn active" onclick="setParents(false,this)">Below 60</button>
+        <button class="toggle-btn" onclick="setParents(true,this)">Senior Citizen (60+)</button>
+      </div>
+    </div>
+
+    <div class="s-label">Other Deductions</div>
+    <div class="field-row">
+      <div class="field">
+        <label>NPS (80CCD 1B)</label>
+        <div class="rupee-wrap"><span class="rs">₹</span>
+          <input type="number" id="f-nps" value="0" oninput="liveUpdate()">
+        </div>
+      </div>
+      <div class="field">
+        <label>Education Loan (80E)</label>
+        <div class="rupee-wrap"><span class="rs">₹</span>
+          <input type="number" id="f-edu-loan" value="0" oninput="liveUpdate()">
+        </div>
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label>Home Loan Interest (24b)</label>
+        <div class="rupee-wrap"><span class="rs">₹</span>
+          <input type="number" id="f-home-interest" value="0" oninput="liveUpdate()">
+        </div>
+      </div>
+      <div class="field">
+        <label>TDS Already Deducted</label>
+        <div class="rupee-wrap"><span class="rs">₹</span>
+          <input type="number" id="f-tds" value="0" oninput="liveUpdate()">
+        </div>
+      </div>
+    </div>
+
+    <div class="s-label">Personal Details</div>
+    <div class="field-row">
+      <div class="field">
+        <label>Age</label>
+        <input type="number" id="f-age" value="28" min="18" max="70">
+      </div>
+    </div>
+
+    <button class="analyse-btn" id="analyse-btn" onclick="analyse()">
+      🔍 Analyse My Taxes
+    </button>
+
+    <div class="privacy-badge">
+      🔒 No PAN, name, or employer data used — only salary amounts
+    </div>
+
+  </aside>
+
+  <!-- ════════ RIGHT PANEL ════════ -->
+  <main class="right">
+
+    <!-- LIVE STATS -->
+    <div class="live-stats">
+      <div class="ls-card">
+        <div class="ls-label">Gross Income</div>
+        <div class="ls-val" id="ls-gross">₹0</div>
+        <div class="ls-sub">Annual CTC</div>
+      </div>
+      <div class="ls-card">
+        <div class="ls-label">Old Regime Tax</div>
+        <div class="ls-val ls-amber" id="ls-tax-old">₹0</div>
+        <div class="ls-sub" id="ls-rate-old">0% effective</div>
+      </div>
+      <div class="ls-card">
+        <div class="ls-label">New Regime Tax</div>
+        <div class="ls-val ls-amber" id="ls-tax-new">₹0</div>
+        <div class="ls-sub" id="ls-rate-new">0% effective</div>
+      </div>
+      <div class="ls-card">
+        <div class="ls-label">Better Regime</div>
+        <div class="ls-val ls-green" id="ls-better">—</div>
+        <div class="ls-sub" id="ls-saving-regime">Save ₹0</div>
+      </div>
+      <div class="ls-card">
+        <div class="ls-label">Refund / Due</div>
+        <div class="ls-val" id="ls-refund">₹0</div>
+        <div class="ls-sub" id="ls-refund-sub">Based on TDS</div>
+      </div>
+    </div>
+
+    <!-- REGIME COMPARISON -->
+    <div class="regime-compare" id="regime-compare">
+      <div class="regime-card" id="rc-old">
+        <div class="rc-badge rc-other">Old Regime</div>
+        <div class="rc-name">With Deductions</div>
+        <div class="rc-tax" id="rc-tax-old">₹—</div>
+        <div class="rc-deduct" id="rc-ded-old">Total deductions: ₹—</div>
+        <div class="rc-refund" id="rc-refund-old">—</div>
+      </div>
+      <div class="regime-card" id="rc-new">
+        <div class="rc-badge rc-other">New Regime</div>
+        <div class="rc-name">Flat Standard Deduction</div>
+        <div class="rc-tax" id="rc-tax-new">₹—</div>
+        <div class="rc-deduct">Standard deduction: ₹75,000</div>
+        <div class="rc-refund" id="rc-refund-new">—</div>
+      </div>
+    </div>
+
+    <!-- TABS -->
+    <div class="r-tabs">
+      <button class="r-tab active" onclick="switchTab('missed',this)">💸 Missed Deductions</button>
+      <button class="r-tab" onclick="switchTab('plan',this)">📅 Action Plan</button>
+      <button class="r-tab" onclick="switchTab('chart',this)">📊 Tax Breakdown</button>
+      <button class="r-tab" onclick="switchTab('docs',this)">📋 Documents Needed</button>
+    </div>
+
+    <!-- LOADING -->
+    <div class="loading" id="loading">
+      <div class="l-step"><div class="l-dot" id="ld1"></div> Calculating tax under both regimes…</div>
+      <div class="l-step"><div class="l-dot" id="ld2"></div> Groq — identifying missed deductions…</div>
+      <div class="l-step"><div class="l-dot" id="ld3"></div> Groq — building action plan…</div>
+      <div class="l-step"><div class="l-dot" id="ld4"></div> Groq — generating next year strategy…</div>
+    </div>
+
+    <!-- MISSED DEDUCTIONS TAB -->
+    <div class="r-pane active" id="pane-missed">
+      <div class="empty" id="empty-missed">
+        <div class="empty-icon">💸</div>
+        <div class="empty-h">Find your missed deductions</div>
+        <div class="empty-s">Fill in your salary details and click Analyse — AI will find every rupee you're leaving on the table</div>
+      </div>
+      <div id="missed-content" style="display:none">
+        <div class="savings-banner">
+          <div>
+            <div class="sb-label">Total missed tax savings identified</div>
+            <div style="font-size:12px;color:var(--txt3);margin-top:2px">Achievable through proper deduction planning</div>
+          </div>
+          <div class="sb-amount" id="total-missed">₹0</div>
+        </div>
+        <div id="missed-list"></div>
+      </div>
+    </div>
+
+    <!-- ACTION PLAN TAB -->
+    <div class="r-pane" id="pane-plan">
+      <div class="empty" id="empty-plan">
+        <div class="empty-icon">📅</div>
+        <div class="empty-h">Month-by-month action plan</div>
+        <div class="empty-s">Analyse your taxes first to get a personalised investment timeline</div>
+      </div>
+      <div id="plan-content" style="display:none">
+        <div class="pane-heading">What to do and when — specific instruments and amounts</div>
+        <div id="plan-list"></div>
+        <div id="year-end-wrap" style="margin-top:20px;display:none">
+          <div class="pane-heading">Year-end checklist — do before March 31</div>
+          <div class="bullet-list" id="year-end-list"></div>
+        </div>
+        <div id="pro-tip-wrap" style="display:none;margin-top:16px">
+          <div class="pane-heading">Pro tip</div>
+          <div class="bl-item"><div class="bl-dot bd-saffron"></div><span id="pro-tip"></span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CHART TAB -->
+    <div class="r-pane" id="pane-chart">
+      <div class="empty" id="empty-chart">
+        <div class="empty-icon">📊</div>
+        <div class="empty-h">Tax breakdown charts</div>
+        <div class="empty-s">Analyse your taxes to see visual breakdowns</div>
+      </div>
+      <div id="chart-content" style="display:none">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+          <div class="chart-card">
+            <div class="chart-title">Income vs Deductions vs Tax</div>
+            <div class="chart-sub">Where your money goes — old regime</div>
+            <div class="chart-canvas"><canvas id="chart-income"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-title">Old vs New Regime</div>
+            <div class="chart-sub">Tax liability comparison</div>
+            <div class="chart-canvas"><canvas id="chart-regime"></canvas></div>
+          </div>
+        </div>
+        <div class="chart-card" style="margin-top:14px">
+          <div class="chart-title">80C Deduction Breakdown</div>
+          <div class="chart-sub">Current investments vs available limit</div>
+          <div class="chart-canvas"><canvas id="chart-80c"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DOCUMENTS TAB -->
+    <div class="r-pane" id="pane-docs">
+      <div class="empty" id="empty-docs">
+        <div class="empty-icon">📋</div>
+        <div class="empty-h">Documents to collect</div>
+        <div class="empty-s">Analyse your taxes to get a personalised document checklist</div>
+      </div>
+      <div id="docs-content" style="display:none">
+        <div class="pane-heading">Collect these before filing your ITR</div>
+        <div class="bullet-list" id="docs-list"></div>
+        <div style="margin-top:20px">
+          <div class="pane-heading">Common mistakes to avoid</div>
+          <div class="bullet-list" id="mistakes-list"></div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const API = 'http://localhost:8000';
+let st   = { parentsSenior: false };
+let snap = null;
+let charts = {};
+
+// ── API ping ───────────────────────────────────────────────────
+async function ping() {
+  try {
+    const r = await fetch(API + '/');
+    if (r.ok) {
+      document.getElementById('api-dot').className = 'api-dot on';
+      document.getElementById('api-label').textContent = 'Groq · llama-3.3-70b';
+    } else throw 0;
+  } catch {
+    document.getElementById('api-dot').className = 'api-dot off';
+    document.getElementById('api-label').textContent = 'Backend offline';
+  }
+}
+ping(); setInterval(ping, 30000);
+
+// ── Form helpers ───────────────────────────────────────────────
+function setParents(senior, btn) {
+  st.parentsSenior = senior;
+  document.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  liveUpdate();
+}
+
+function n(id) { return parseFloat(document.getElementById(id)?.value) || 0; }
+
+function getProfile() {
+  return {
+    age:               parseInt(document.getElementById('f-age').value) || 28,
+    city:              document.getElementById('f-city').value,
+    basic_salary:      n('f-basic'),
+    hra_received:      n('f-hra'),
+    special_allowance: n('f-special'),
+    lta_received:      n('f-lta'),
+    other_allowances:  0,
+    bonus:             n('f-bonus'),
+    other_income:      n('f-other-income'),
+    rent_paid_monthly: n('f-rent'),
+    lta_claimed:       0,
+    epf_contribution:  n('f-epf'),
+    ppf_contribution:  n('f-ppf'),
+    elss_investment:   n('f-elss'),
+    lic_premium:       n('f-lic'),
+    nsc_investment:    0,
+    tuition_fees:      0,
+    home_loan_principal: n('f-other80c'),
+    other_80c:         0,
+    health_premium_self:    n('f-health-self'),
+    health_premium_parents: n('f-health-parents'),
+    parents_senior_citizen: st.parentsSenior,
+    nps_additional:         n('f-nps'),
+    education_loan_interest: n('f-edu-loan'),
+    home_loan_interest:     n('f-home-interest'),
+    tds_deducted:           n('f-tds'),
+  };
+}
+
+// ── Live update (calls /snapshot instantly) ────────────────────
+async function liveUpdate() {
+  // Update 80C meter locally
+  const used = n('f-epf') + n('f-ppf') + n('f-elss') + n('f-lic') + n('f-other80c');
+  const pct  = Math.min(100, used / 150000 * 100);
+  document.getElementById('dm-fill').style.width = pct + '%';
+  document.getElementById('dm-pct').textContent  = Math.round(pct) + '%';
+  document.getElementById('dm-used').textContent = '₹' + fmt(used);
+
+  try {
+    const r = await fetch(API + '/snapshot', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(getProfile()),
+    });
+    if (!r.ok) return;
+    const d = await r.json();
+    snap = d.snapshot;
+    updateLiveStats(snap);
+  } catch {}
+}
+
+function updateLiveStats(s) {
+  document.getElementById('ls-gross').textContent    = '₹' + fmtL(s.gross_total_income);
+  document.getElementById('ls-tax-old').textContent  = '₹' + fmtL(s.tax_old_regime.total_tax);
+  document.getElementById('ls-tax-new').textContent  = '₹' + fmtL(s.tax_new_regime.total_tax);
+  document.getElementById('ls-rate-old').textContent = s.tax_old_regime.effective_rate + '% effective';
+  document.getElementById('ls-rate-new').textContent = s.tax_new_regime.effective_rate + '% effective';
+
+  const better = s.better_regime === 'old' ? 'Old Regime' : 'New Regime';
+  document.getElementById('ls-better').textContent        = better;
+  document.getElementById('ls-saving-regime').textContent = 'Save ₹' + fmtL(s.tax_saving_by_regime);
+
+  const refund = s.refund_old_regime;
+  const refEl  = document.getElementById('ls-refund');
+  refEl.textContent = (refund >= 0 ? '+₹' : '-₹') + fmtL(Math.abs(refund));
+  refEl.className   = 'ls-val ' + (refund >= 0 ? 'ls-green' : 'ls-red');
+  document.getElementById('ls-refund-sub').textContent =
+    refund >= 0 ? 'Refund expected' : 'Additional tax due';
+
+  // Regime cards
+  const winOld = s.better_regime === 'old';
+  document.getElementById('rc-old').className = 'regime-card' + (winOld ? ' winner' : '');
+  document.getElementById('rc-new').className = 'regime-card' + (!winOld ? ' winner' : '');
+  document.getElementById('rc-old').querySelector('.rc-badge').className = 'rc-badge ' + (winOld ? 'rc-winner' : 'rc-other');
+  document.getElementById('rc-new').querySelector('.rc-badge').className = 'rc-badge ' + (!winOld ? 'rc-winner' : 'rc-other');
+
+  document.getElementById('rc-tax-old').textContent   = '₹' + fmtL(s.tax_old_regime.total_tax);
+  document.getElementById('rc-tax-new').textContent   = '₹' + fmtL(s.tax_new_regime.total_tax);
+  document.getElementById('rc-ded-old').textContent   = 'Total deductions: ₹' + fmtL(s.deductions.total_old_regime);
+
+  const ro = s.refund_old_regime;
+  const rn = s.refund_new_regime;
+  const roEl = document.getElementById('rc-refund-old');
+  const rnEl = document.getElementById('rc-refund-new');
+  roEl.textContent = ro >= 0 ? `Refund: ₹${fmtL(ro)}` : `Due: ₹${fmtL(Math.abs(ro))}`;
+  roEl.className   = 'rc-refund ' + (ro >= 0 ? 'positive' : 'negative');
+  rnEl.textContent = rn >= 0 ? `Refund: ₹${fmtL(rn)}` : `Due: ₹${fmtL(Math.abs(rn))}`;
+  rnEl.className   = 'rc-refund ' + (rn >= 0 ? 'positive' : 'negative');
+}
+
+// ── ANALYSE ────────────────────────────────────────────────────
+async function analyse() {
+  const profile = getProfile();
+  const btn = document.getElementById('analyse-btn');
+  btn.disabled = true; btn.textContent = '⏳ Analysing…';
+
+  document.getElementById('loading').classList.add('show');
+  ['missed','plan','chart','docs'].forEach(t => {
+    document.getElementById('empty-' + t).style.display   = 'flex';
+    const c = document.getElementById(t === 'missed' ? 'missed-content' :
+              t === 'plan' ? 'plan-content' :
+              t === 'chart' ? 'chart-content' : 'docs-content');
+    if (c) c.style.display = 'none';
+  });
+
+  const steps = ['ld1','ld2','ld3','ld4'];
+  const delays = [400, 1000, 2500, 4500];
+  delays.forEach((d,i) => setTimeout(() => {
+    if (i > 0) document.getElementById(steps[i-1]).className = 'l-dot done';
+    document.getElementById(steps[i]).className = 'l-dot run';
+  }, d));
+
+  try {
+    const r = await fetch(API + '/full-analysis', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(profile),
+    });
+    if (!r.ok) throw new Error(await r.text());
+    const data = await r.json();
+
+    snap = data.snapshot;
+    updateLiveStats(snap);
+
+    steps.forEach(s => document.getElementById(s).className = 'l-dot done');
+    await sleep(300);
+    document.getElementById('loading').classList.remove('show');
+    steps.forEach(s => document.getElementById(s).className = 'l-dot');
+
+    renderMissed(data.analysis);
+    renderPlan(data.analysis);
+    renderCharts(data.snapshot);
+    renderDocs(data.analysis);
+
+    toast('✅ Analysis complete — ₹' + fmtL(data.analysis.total_missed_savings || 0) + ' in savings found');
+  } catch(e) {
+    document.getElementById('loading').classList.remove('show');
+    steps.forEach(s => document.getElementById(s).className = 'l-dot');
+    toast('❌ ' + (e.message || 'Analysis failed — is the backend running?'));
+  }
+
+  btn.disabled = false; btn.textContent = '🔍 Analyse My Taxes';
+}
+
+// ── RENDER ─────────────────────────────────────────────────────
+function renderMissed(analysis) {
+  const missed = analysis.missed_deductions || [];
+  const total  = analysis.total_missed_savings || 0;
+
+  document.getElementById('total-missed').textContent = '₹' + fmtL(total);
+  document.getElementById('empty-missed').style.display = 'none';
+  document.getElementById('missed-content').style.display = 'block';
+
+  const list = document.getElementById('missed-list');
+  if (!missed.length) {
+    list.innerHTML = `<div class="empty" style="min-height:180px">
+      <div class="empty-icon">🎉</div>
+      <div class="empty-h">No missed deductions found</div>
+      <div class="empty-s">Your deductions look well-optimised. Check the Action Plan tab for next year.</div>
+    </div>`;
+    return;
+  }
+
+  list.innerHTML = missed.map((m, i) => `
+    <div class="ded-card" id="dc-${i}">
+      <div class="ded-head" onclick="toggleDed(${i})">
+        <div class="priority-dot pd-${m.priority || 'medium'}"></div>
+        <div class="ded-section">${m.section || ''}</div>
+        <div class="ded-name">${m.name || ''}</div>
+        <div class="ded-saving">+₹${fmtL(m.tax_saving || 0)}</div>
+        <div class="ded-arrow">▼</div>
+      </div>
+      <div class="ded-body">
+        <div class="ded-row">
+          <div class="ded-metric"><div class="dm-ml">Currently Claimed</div><div class="dm-mv">₹${fmtL(m.current_claimed||0)}</div></div>
+          <div class="ded-metric"><div class="dm-ml">Maximum Allowed</div><div class="dm-mv">₹${fmtL(m.max_allowed||0)}</div></div>
+          <div class="ded-metric"><div class="dm-ml">Gap</div><div class="dm-mv" style="color:var(--red)">₹${fmtL(m.gap||0)}</div></div>
+        </div>
+        <div class="ded-action">${m.action || ''}</div>
+        ${m.deadline ? `<div class="ded-deadline">⏰ Deadline: ${m.deadline}</div>` : ''}
+      </div>
+    </div>`).join('');
+
+  // Auto-open first high priority
+  const firstHigh = missed.findIndex(m => m.priority === 'high');
+  if (firstHigh >= 0) setTimeout(() => document.getElementById('dc-'+firstHigh)?.classList.add('open'), 400);
+}
+
+function toggleDed(i) { document.getElementById('dc-'+i)?.classList.toggle('open'); }
+
+function renderPlan(analysis) {
+  const plan = analysis.action_plan || [];
+  document.getElementById('empty-plan').style.display = 'none';
+  document.getElementById('plan-content').style.display = 'block';
+
+  document.getElementById('plan-list').innerHTML = plan.map((p,i) => `
+    <div class="plan-item" style="animation-delay:${i*0.06}s">
+      <div class="plan-month">${p.month || ''}</div>
+      <div class="plan-body">
+        <div class="plan-action">${p.action || ''}</div>
+        <div class="plan-detail">${p.section || ''}</div>
+        ${p.saving ? `<div class="plan-saving">Tax saved: ₹${fmtL(p.saving)}</div>` : ''}
+      </div>
+    </div>`).join('');
+
+  const checklist = analysis.next_year_plan?.steps || [];
+  if (checklist.length) {
+    document.getElementById('year-end-wrap').style.display = 'block';
+    document.getElementById('year-end-list').innerHTML = checklist.map(s =>
+      `<div class="bl-item"><div class="bl-dot bd-saffron"></div><span>${s}</span></div>`
+    ).join('');
+  }
+}
+
+function renderCharts(s) {
+  document.getElementById('empty-chart').style.display = 'none';
+  document.getElementById('chart-content').style.display = 'block';
+
+  // Income breakdown
+  if (charts.income) charts.income.destroy();
+  charts.income = new Chart(document.getElementById('chart-income'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Take-home (est.)', 'Deductions', 'Tax Paid'],
+      datasets: [{
+        data: [
+          Math.max(0, s.gross_total_income - s.deductions.total_old_regime - s.tax_old_regime.total_tax),
+          s.deductions.total_old_regime,
+          s.tax_old_regime.total_tax,
+        ],
+        backgroundColor: ['rgba(0,214,143,0.7)', 'rgba(255,153,51,0.7)', 'rgba(255,77,109,0.7)'],
+        borderWidth: 0,
+      }],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom', labels: { color: '#8890b8', font: { size: 11 } } } },
+    },
+  });
+
+  // Regime comparison
+  if (charts.regime) charts.regime.destroy();
+  charts.regime = new Chart(document.getElementById('chart-regime'), {
+    type: 'bar',
+    data: {
+      labels: ['Old Regime', 'New Regime'],
+      datasets: [{
+        data: [s.tax_old_regime.total_tax, s.tax_new_regime.total_tax],
+        backgroundColor: [
+          s.better_regime === 'old' ? 'rgba(0,214,143,0.7)' : 'rgba(255,77,109,0.5)',
+          s.better_regime === 'new' ? 'rgba(0,214,143,0.7)' : 'rgba(255,77,109,0.5)',
+        ],
+        borderRadius: 6, borderWidth: 0,
+      }],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { ticks: { callback: v => '₹' + fmtShort(v), color: '#8890b8', font:{size:11} }, grid: { color: 'rgba(255,255,255,0.04)' } },
+        x: { ticks: { color: '#8890b8' }, grid: { display: false } },
+      },
+    },
+  });
+
+  // 80C breakdown
+  const c80 = s.deductions.section_80c.components;
+  const labels80 = ['EPF', 'PPF', 'ELSS', 'LIC', 'Home Loan', 'Other', 'Unused'];
+  const vals80 = [
+    c80.epf_contribution, c80.ppf_contribution, c80.elss_investment,
+    c80.lic_premium, c80.home_loan_principal, c80.other_80c,
+    s.unused_80c,
+  ];
+  if (charts.c80) charts.c80.destroy();
+  charts.c80 = new Chart(document.getElementById('chart-80c'), {
+    type: 'bar',
+    data: {
+      labels: labels80,
+      datasets: [{
+        data: vals80,
+        backgroundColor: [
+          'rgba(77,159,255,0.7)','rgba(0,214,143,0.7)',
+          'rgba(255,153,51,0.7)','rgba(192,132,252,0.7)',
+          'rgba(255,214,0,0.7)','rgba(136,144,184,0.5)',
+          'rgba(255,77,109,0.3)',
+        ],
+        borderRadius: 5, borderWidth: 0,
+      }],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { ticks: { callback: v => '₹' + fmtShort(v), color: '#8890b8', font:{size:11} }, grid: { color: 'rgba(255,255,255,0.04)' } },
+        x: { ticks: { color: '#8890b8', font:{size:11} }, grid: { display: false } },
+      },
+    },
+  });
+}
+
+function renderDocs(analysis) {
+  document.getElementById('empty-docs').style.display = 'none';
+  document.getElementById('docs-content').style.display = 'block';
+
+  document.getElementById('docs-list').innerHTML =
+    (analysis.documents_to_collect || []).map(d =>
+      `<div class="bl-item"><div class="bl-dot bd-blue"></div><span>${d}</span></div>`
+    ).join('') || '<div class="bl-item"><div class="bl-dot bd-blue"></div><span>Form 16 from employer</span></div>';
+
+  document.getElementById('mistakes-list').innerHTML =
+    (analysis.common_mistakes_to_avoid || []).map(m =>
+      `<div class="bl-item"><div class="bl-dot bd-red"></div><span>${m}</span></div>`
+    ).join('');
+}
+
+// ── Tabs ───────────────────────────────────────────────────────
+function switchTab(name, btn) {
+  document.querySelectorAll('.r-tab').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.r-pane').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('pane-' + name).classList.add('active');
+}
+
+// ── Utils ──────────────────────────────────────────────────────
+function fmt(n)     { return Math.round(n).toLocaleString('en-IN'); }
+function fmtL(n)    {
+  if (n >= 10000000) return (n/10000000).toFixed(1) + ' Cr';
+  if (n >= 100000)   return (n/100000).toFixed(1) + ' L';
+  if (n >= 1000)     return (n/1000).toFixed(0) + 'K';
+  return Math.round(n).toString();
+}
+function fmtShort(n) {
+  if (n >= 100000) return (n/100000).toFixed(0) + 'L';
+  if (n >= 1000)   return (n/1000).toFixed(0) + 'K';
+  return n;
+}
+function sleep(ms)  { return new Promise(r => setTimeout(r, ms)); }
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+// Init
+liveUpdate();
+</script>
+</body>
+</html>
